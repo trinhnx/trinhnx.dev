@@ -1,0 +1,85 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AppCard from '../components/AppCard.astro';
+import PostCard from '../components/PostCard.astro';
+
+const apps = (await getCollection('apps')).sort((a, b) => a.data.order - b.data.order);
+const posts = (await getCollection('blog'))
+  .filter((p) => !p.data.draft)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+
+<BaseLayout
+  title="TrinhNX — Software Engineer, Apps & Technical Notes"
+  description="Personal developer home base of TrinhNX (@trinhnx): mobile applications, open-source Flutter packages, developer tools, and engineering notes."
+>
+  <section class="hero">
+    <div class="hero-top">
+      <img
+        src="https://github.com/trinhnx.png"
+        alt="TrinhNX avatar"
+        class="hero-avatar"
+        width="68"
+        height="68"
+      />
+      <div>
+        <span class="hero-badge">● @trinhnx · Hanoi, VN</span>
+        <h1>TrinhNX</h1>
+      </div>
+    </div>
+    <p class="hero-lead">
+      Software engineer building backend services (Java &amp; Spring), mobile products (Flutter), and practical developer utilities. This is where I publish my applications, open-source packages, and technical notes.
+    </p>
+    <div class="hero-actions">
+      <a href="/apps" class="btn btn-primary">Explore Apps &amp; OSS</a>
+      <a href="/blog" class="btn">Read Blog</a>
+      <a href="https://github.com/trinhnx" target="_blank" rel="noopener noreferrer" class="btn">
+        github.com/trinhnx
+      </a>
+      <a href="mailto:hi@trinhnx.dev" class="btn">hi@trinhnx.dev</a>
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="section-head">
+      <h2>Apps, Packages &amp; Tools</h2>
+      <a href="/apps" class="section-link">View all ({apps.length}) →</a>
+    </div>
+    <div class="grid-cards">
+      {apps.map((app) => (
+        <AppCard
+          slug={app.id}
+          title={app.data.title}
+          tagline={app.data.tagline}
+          category={app.data.category}
+          status={app.data.status}
+          icon={app.data.icon}
+          repoUrl={app.data.repoUrl}
+          packageUrl={app.data.packageUrl}
+          storeUrl={app.data.storeUrl}
+          hasLegalPages={app.data.hasLegalPages}
+        />
+      ))}
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="section-head">
+      <h2>Writing &amp; Technical Notes</h2>
+      <a href="/blog" class="section-link">All posts ({posts.length}) →</a>
+    </div>
+    <div class="post-list">
+      {posts.map((post) => (
+        <PostCard
+          slug={post.id}
+          title={post.data.title}
+          description={post.data.description}
+          pubDate={post.data.pubDate}
+          category={post.data.category}
+          tags={post.data.tags}
+        />
+      ))}
+    </div>
+  </section>
+</BaseLayout>

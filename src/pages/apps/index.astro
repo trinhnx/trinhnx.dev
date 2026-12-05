@@ -1,0 +1,37 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AppCard from '../../components/AppCard.astro';
+
+const apps = (await getCollection('apps')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout
+  title="Apps, Packages & Tools | TrinhNX"
+  description="Applications, Flutter packages, and developer tools built and maintained by TrinhNX."
+>
+  <header class="prose-header">
+    <div class="breadcrumb"><a href="/">Home</a> / Apps &amp; OSS</div>
+    <h1>Apps, Packages &amp; Developer Tools</h1>
+    <p class="hero-lead">
+      Shipped mobile applications, open-source packages, and local utilities. Each mobile app includes its official store links, privacy policy, and terms of service.
+    </p>
+  </header>
+
+  <div class="grid-cards">
+    {apps.map((app) => (
+      <AppCard
+        slug={app.id}
+        title={app.data.title}
+        tagline={app.data.tagline}
+        category={app.data.category}
+        status={app.data.status}
+        icon={app.data.icon}
+        repoUrl={app.data.repoUrl}
+        packageUrl={app.data.packageUrl}
+        storeUrl={app.data.storeUrl}
+        hasLegalPages={app.data.hasLegalPages}
+      />
+    ))}
+  </div>
+</BaseLayout>

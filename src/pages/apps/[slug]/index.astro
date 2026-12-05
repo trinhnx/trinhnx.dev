@@ -1,0 +1,61 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const apps = await getCollection('apps');
+  return apps.map((app) => ({
+    params: { slug: app.id },
+    props: { app },
+  }));
+}
+
+const { app } = Astro.props;
+const { Content } = await render(app);
+---
+
+<BaseLayout
+  title={`${app.data.title} — ${app.data.category} | TrinhNX`}
+  description={app.data.tagline}
+>
+  <article>
+    <header class="prose-header">
+      <div class="breadcrumb">
+        <a href="/">Home</a> / <a href="/apps">Apps &amp; OSS</a> / {app.data.title}
+      </div>
+      <h1>{app.data.icon} {app.data.title}</h1>
+      <p class="hero-lead">{app.data.tagline}</p>
+      <div class="meta-bar" style="margin-top: 1rem;">
+        <span class="pill">{app.data.category}</span>
+        <span class="pill pill-muted">{app.data.status}</span>
+      </div>
+      <div class="hero-actions">
+        {app.data.repoUrl && (
+          <a href={app.data.repoUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+            View on GitHub
+          </a>
+        )}
+        {app.data.packageUrl && (
+          <a href={app.data.packageUrl} target="_blank" rel="noopener noreferrer" class="btn">
+            pub.dev Package
+          </a>
+        )}
+        {app.data.storeUrl && (
+          <a href={app.data.storeUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+            Download on Store
+          </a>
+        )}
+        {app.data.hasLegalPages && (
+          <>
+            <a href={`/apps/${app.id}/privacy.html`} class="btn">Privacy Policy</a>
+            <a href={`/apps/${app.id}/terms.html`} class="btn">Terms of Service</a>
+          </>
+        )}
+      </div>
+    </header>
+
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>

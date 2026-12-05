@@ -1,0 +1,60 @@
+---
+interface Props {
+  slug: string;
+  title: string;
+  tagline: string;
+  category: string;
+  status: string;
+  icon?: string;
+  repoUrl?: string;
+  packageUrl?: string;
+  storeUrl?: string;
+  hasLegalPages?: boolean;
+}
+
+const {
+  slug,
+  title,
+  tagline,
+  category,
+  status,
+  icon = '📦',
+  repoUrl,
+  packageUrl,
+  storeUrl,
+  hasLegalPages = false,
+} = Astro.props;
+---
+
+<article class="card">
+  <div>
+    <div class="card-meta">
+      <span class="pill">{category}</span>
+      <span class="pill pill-muted">{status}</span>
+    </div>
+    <h3>
+      <a href={`/apps/${slug}`}>
+        <span>{icon}</span> {title}
+      </a>
+    </h3>
+    <p>{tagline}</p>
+  </div>
+  <div class="card-links">
+    <a href={`/apps/${slug}`}>Overview →</a>
+    {repoUrl && (
+      <a href={repoUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
+    )}
+    {packageUrl && (
+      <a href={packageUrl} target="_blank" rel="noopener noreferrer">pub.dev</a>
+    )}
+    {storeUrl && (
+      <a href={storeUrl} target="_blank" rel="noopener noreferrer">Store</a>
+    )}
+    {hasLegalPages && (
+      <>
+        <a href={`/apps/${slug}/privacy.html`}>Privacy</a>
+        <a href={`/apps/${slug}/terms.html`}>Terms</a>
+      </>
+    )}
+  </div>
+</article>

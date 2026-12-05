@@ -1,0 +1,26 @@
+---
+import { getCollection, render } from 'astro:content';
+import LegalLayout from '../../../layouts/LegalLayout.astro';
+
+export async function getStaticPaths() {
+  const docs = (await getCollection('legal')).filter((d) => d.data.docType === 'terms');
+  return docs.map((doc) => ({
+    params: { slug: doc.data.appSlug },
+    props: { doc },
+  }));
+}
+
+const { doc } = Astro.props;
+const { Content } = await render(doc);
+---
+
+<LegalLayout
+  appSlug={doc.data.appSlug}
+  appName={doc.data.appName}
+  title={doc.data.title}
+  appVersion={doc.data.appVersion}
+  lastUpdated={doc.data.lastUpdated}
+  docType="terms"
+>
+  <Content />
+</LegalLayout>

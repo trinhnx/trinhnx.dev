@@ -1,0 +1,25 @@
+---
+interface Props {
+  slug: string;
+  title: string;
+  description: string;
+  pubDate: Date;
+  category: string;
+  tags?: string[];
+}
+
+const { slug, title, description, pubDate, category, tags = [] } = Astro.props;
+const formattedDate = pubDate.toISOString().slice(0, 10);
+---
+
+<article class="post-row">
+  <div class="post-row-meta">
+    <span class="pill">{category}</span>
+    <time datetime={formattedDate}>{formattedDate}</time>
+    {tags.length > 0 && <span>· {tags.map((t) => `#${t}`).join(' ')}</span>}
+  </div>
+  <h3>
+    <a href={`/blog/${slug}`}>{title}</a>
+  </h3>
+  <p>{description}</p>
+</article>

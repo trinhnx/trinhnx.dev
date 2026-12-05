@@ -1,0 +1,35 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+
+const posts = (await getCollection('blog'))
+  .filter((p) => !p.data.draft)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+
+<BaseLayout
+  title="Blog & Engineering Notes | TrinhNX"
+  description="Technical articles, tool reviews, and product notes by TrinhNX."
+>
+  <header class="prose-header">
+    <div class="breadcrumb"><a href="/">Home</a> / Blog</div>
+    <h1>Writing &amp; Technical Notes</h1>
+    <p class="hero-lead">
+      Notes on backend engineering, Flutter components, developer tools I use, and lessons from shipping applications.
+    </p>
+  </header>
+
+  <div class="post-list">
+    {posts.map((post) => (
+      <PostCard
+        slug={post.id}
+        title={post.data.title}
+        description={post.data.description}
+        pubDate={post.data.pubDate}
+        category={post.data.category}
+        tags={post.data.tags}
+      />
+    ))}
+  </div>
+</BaseLayout>
