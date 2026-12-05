@@ -5,13 +5,32 @@ import path from 'node:path';
 
 const distDir = path.resolve(import.meta.dirname, '../dist');
 
-test('homepage builds with TrinhNX identity and no chris-app-developer links', () => {
+function walkHtmlFiles(dir) {
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkHtmlFiles(full));
+    } else if (entry.name.endsWith('.html')) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+test('homepage builds with TrinhNX identity and no chris-app-developer links across all HTML files', () => {
   const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
   assert.match(html, /<!DOCTYPE html>/i);
   assert.match(html, /TrinhNX/);
   assert.match(html, /https:\/\/github\.com\/trinhnx/);
   assert.match(html, /hi@trinhnx\.dev/);
-  assert.doesNotMatch(html, /chris-app-developer/);
+
+  const allHtml = walkHtmlFiles(distDir);
+  assert.ok(allHtml.length >= 11, `Expected at least 11 HTML files, found ${allHtml.length}`);
+  for (const file of allHtml) {
+    const content = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(content, /chris-app-developer/, `Leaked chris-app-developer in ${file}`);
+  }
 });
 
 test('both .html and directory legal URLs exist with full layout and sequential numbering', () => {
@@ -25,6 +44,8 @@ test('both .html and directory legal URLs exist with full layout and sequential 
     assert.equal(fs.existsSync(file), true, `Missing ${rel}`);
     const html = fs.readFileSync(file, 'utf8');
     assert.match(html, /<!DOCTYPE html>/i);
+    assert.match(html, /<title>Audiometer/i);
+    assert.match(html, /href="\/apps\/audiometer"/);
     assert.match(html, /support@trinhnx\.dev/);
     assert.doesNotMatch(html, /chris-app-developer/);
   }
@@ -39,7 +60,7 @@ test('both .html and directory legal URLs exist with full layout and sequential 
   assert.match(terms, /href="\/apps\/audiometer\/privacy\.html"/);
 });
 
-test('apps showcase, blog, rss, sitemap, and cloudflare files exist in dist', () => {
+test('apps showcase, blog, rss, sitemap, and cloudflare files exist and contain valid URLs', () => {
   for (const rel of [
     'apps/index.html',
     'apps/audiometer/index.html',
@@ -54,4 +75,11 @@ test('apps showcase, blog, rss, sitemap, and cloudflare files exist in dist', ()
   ]) {
     assert.equal(fs.existsSync(path.join(distDir, rel)), true, `Missing ${rel}`);
   }
+
+  const rssXml = fs.readFileSync(path.join(distDir, 'rss.xml'), 'utf8');
+  assert.match(rssXml, /https:\/\/trinhnx\.dev\/blog\//);
+
+  const sitemapZero = fs.readFileSync(path.join(distDir, 'sitemap-0.xml'), 'utf8');
+  assert.match(sitemapZero, /https:\/\/trinhnx\.dev\/blog\//);
+  assert.match(sitemapZero, /https:\/\/trinhnx\.dev\/apps\/audiometer\//);
 });

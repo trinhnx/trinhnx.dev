@@ -1,0 +1,65 @@
+# Cloudflare Pages, DNS & Email Routing Cutover Guide (`trinhnx.dev`)
+
+This repository (`github.com/trinhnx/trinhnx.dev`) is built with **Astro 5** and ready for **Cloudflare Pages**.
+
+---
+
+## Step 1: Move `trinhnx.dev` DNS from Porkbun to Cloudflare (Keep Porkbun as Registrar)
+
+1. Log in to [dash.cloudflare.com](https://dash.cloudflare.com) → **Add a domain** → enter `trinhnx.dev` → choose the **Free** plan.
+2. Cloudflare will scan your existing DNS records and assign you **two Cloudflare nameservers** (e.g., `<name1>.ns.cloudflare.com`, `<name2>.ns.cloudflare.com`).
+3. Log in to [Porkbun Domain Management](https://porkbun.com/account/domainsSpeedy) → find `trinhnx.dev` → click **NS (Authoritative Nameservers)** → replace the 4 `*.ns.porkbun.com` entries with the 2 Cloudflare nameservers and save.
+
+---
+
+## Step 2: Deploy the Site to Cloudflare Pages
+
+You have two ways to deploy:
+
+### Option A — Automatic Git Deployments (Recommended)
+1. In the Cloudflare dashboard, go to **Compute (Workers & Pages)** → **Create** → **Pages** → **Import an existing Git repository**.
+2. Select **`trinhnx/trinhnx.dev`**.
+3. Configure the build settings:
+   - **Framework preset:** `Astro`
+   - **Build command:** `npm run build`
+   - **Build output directory:** `dist`
+4. Click **Save and Deploy**. Every future `git push origin main` will automatically build and publish in ~25 seconds, and pull requests will get preview URLs.
+
+### Option B — Direct CLI Deployment via Wrangler
+From `/home/trinh/hobby/github-pages/trinhnx.dev`:
+```bash
+npx wrangler login
+npx wrangler pages project create trinhnx-dev --production-branch main
+npm run build
+npx wrangler pages deploy dist --project-name trinhnx-dev
+```
+
+---
+
+## Step 3: Attach `trinhnx.dev` Custom Domain to Cloudflare Pages
+
+1. Inside your **`trinhnx-dev`** Cloudflare Pages project, open the **Custom domains** tab.
+2. Click **Set up a custom domain** → enter `trinhnx.dev` → confirm (Cloudflare automatically replaces the old GitHub Pages `A`/`AAAA` records with a proxied `CNAME` to `trinhnx-dev.pages.dev`).
+3. Repeat for `www.trinhnx.dev`.
+
+---
+
+## Step 4: Turn on Cloudflare Email Routing (`hi@trinhnx.dev` & `support@trinhnx.dev`)
+
+1. In the Cloudflare dashboard, select the **`trinhnx.dev`** zone → **Email** → **Email Routing**.
+2. Click **Get started**:
+   - Add destination address: `trinhnx.vnu@gmail.com` (click the verification link sent to your Gmail).
+   - Add custom addresses:
+     - `hi@trinhnx.dev` → forward to `trinhnx.vnu@gmail.com`
+     - `support@trinhnx.dev` → forward to `trinhnx.vnu@gmail.com`
+   - Click **Enable Email Routing** so Cloudflare automatically adds the `MX` and `SPF` DNS records.
+
+---
+
+## Step 5: Retire Old GitHub Pages on `chris-app-developer/.github`
+
+Once `https://trinhnx.dev` shows `server: cloudflare` in response headers:
+```bash
+gh api -X DELETE repos/chris-app-developer/.github/pages
+```
+(Your old Play Store / App Store URLs `https://trinhnx.dev/apps/audiometer/privacy.html` and `https://trinhnx.dev/apps/audiometer/terms.html` continue working seamlessly on Cloudflare Pages.)
