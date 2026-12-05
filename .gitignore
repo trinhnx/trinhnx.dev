@@ -1,0 +1,7 @@
+dist/
+.astro/
+node_modules/
+.superpowers/
+.env
+.env.*
+.wrangler/
