@@ -2,5 +2,12 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "trinhnx-dev",
   "compatibility_date": "2026-12-01",
-  "pages_build_output_dir": "./dist"
+  "pages_build_output_dir": "./dist",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "trinhnx-dev",
+      "database_id": "5c48b0ed-3fb6-4f2f-9f4a-1154680d376d"
+    }
+  ]
 }
