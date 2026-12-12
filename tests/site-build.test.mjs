@@ -60,6 +60,17 @@ test('both .html and directory legal URLs exist with full layout and sequential 
   assert.match(terms, /href="\/apps\/audiometer\/privacy\.html"/);
 });
 
+test('every page renders the view counter slot and the bundled tracking script', () => {
+  for (const file of walkHtmlFiles(distDir)) {
+    const html = fs.readFileSync(file, 'utf8');
+    assert.match(html, /data-view-count/, `Missing view counter slot in ${file}`);
+    assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/, `Inline script found in ${file}`);
+  }
+
+  const views = fs.readFileSync(path.join(distDir, 'views.js'), 'utf8');
+  assert.match(views, /\/api\/track/);
+});
+
 test('apps showcase, blog, rss, sitemap, and cloudflare files exist and contain valid URLs', () => {
   for (const rel of [
     'apps/index.html',
