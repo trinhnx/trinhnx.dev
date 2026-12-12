@@ -484,3 +484,12 @@ main {
     flex-wrap: wrap;
   }
 }
+
+/* Utilities */
+.hero.hero-flush {
+  border-bottom: none;
+}
+
+.mt-1 {
+  margin-top: 1rem;
+}

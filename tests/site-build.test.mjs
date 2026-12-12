@@ -60,6 +60,14 @@ test('both .html and directory legal URLs exist with full layout and sequential 
   assert.match(terms, /href="\/apps\/audiometer\/privacy\.html"/);
 });
 
+test('cloudflare headers include a strict CSP and HSTS', () => {
+  const headers = fs.readFileSync(path.join(distDir, '_headers'), 'utf8');
+  assert.match(headers, /Content-Security-Policy: .*default-src 'self'/);
+  assert.match(headers, /script-src 'self'/);
+  assert.doesNotMatch(headers, /script-src[^;\n]*'unsafe-inline'/);
+  assert.match(headers, /Strict-Transport-Security: max-age=\d+/);
+});
+
 test('every page renders the view counter slot and the bundled tracking script', () => {
   for (const file of walkHtmlFiles(distDir)) {
     const html = fs.readFileSync(file, 'utf8');

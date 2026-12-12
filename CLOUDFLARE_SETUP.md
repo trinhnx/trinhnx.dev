@@ -63,3 +63,40 @@ Once `https://trinhnx.dev` shows `server: cloudflare` in response headers:
 gh api -X DELETE repos/chris-app-developer/.github/pages
 ```
 (Your old Play Store / App Store URLs `https://trinhnx.dev/apps/audiometer/privacy.html` and `https://trinhnx.dev/apps/audiometer/terms.html` continue working seamlessly on Cloudflare Pages.)
+
+---
+
+## Step 6: View Counter & Stats (D1 + Pages Functions)
+
+The site tracks pageviews in Cloudflare D1 (`pageviews` table: one row per day x path x country, dates in UTC+7) and exposes:
+
+- `POST /api/track` - counts a pageview and returns the public total (called by `/views.js`).
+- `GET /stats` - private dashboard (HTTP Basic auth). Username is ignored; the password is `STATS_KEY`.
+
+### One-time setup
+
+1. Create the database (already done; id lives in `wrangler.jsonc` as binding `DB`):
+   ```bash
+   npx wrangler d1 create trinhnx-dev
+   ```
+2. Apply the schema:
+   ```bash
+   npx wrangler d1 execute trinhnx-dev --remote --file migrations/0001_init.sql
+   ```
+3. Set the stats password as a Pages secret:
+   ```bash
+   npx wrangler pages secret put STATS_KEY --project-name trinhnx-dev
+   ```
+4. For local development, create a gitignored `.dev.vars` next to `wrangler.jsonc`:
+   ```
+   STATS_KEY=your-local-key
+   ```
+
+### Deploy
+
+```bash
+npm run build
+npx wrangler pages deploy dist --project-name trinhnx-dev
+```
+
+Pages Functions in `functions/` are bundled automatically from `dist` deploys. Open `https://trinhnx.dev/stats` and enter any username plus `STATS_KEY` as the password.
