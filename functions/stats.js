@@ -72,6 +72,9 @@ function renderPage({ today, total, todayViews, weekViews, monthViews, daily, to
 <title>Stats | trinhnx.dev</title>
 <style>
   body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; max-width: 860px; margin: 2rem auto; padding: 0 1rem; background: #111; color: #eee; }
+  a { color: #eee; }
+  .top { margin-bottom: .5rem; }
+  .top a { text-decoration: none; border-bottom: 1px dotted #555; }
   h1, h2 { font-weight: 600; }
   .cards { display: flex; gap: 1rem; flex-wrap: wrap; }
   .card { border: 1px solid #333; border-radius: 8px; padding: .75rem 1rem; min-width: 120px; }
@@ -83,6 +86,7 @@ function renderPage({ today, total, todayViews, weekViews, monthViews, daily, to
 </style>
 </head>
 <body>
+<nav class="top"><a href="/">← trinhnx.dev</a></nav>
 <h1>trinhnx.dev stats</h1>
 <p class="muted">Today: ${escapeHtml(today)} (UTC+7)</p>
 <div class="cards">

@@ -87,5 +87,6 @@ test('stats renders escaped data for the right password', async () => {
   const html = await res.text();
   assert.doesNotMatch(html, /<img src=x/);
   assert.match(html, /&lt;img src=x/);
+  assert.match(html, /<a href="\/">/);
   assert.equal(res.headers.get('Cache-Control'), 'no-store');
 });
