@@ -192,16 +192,32 @@
 
     update(dt, t) {
       const speed = 0.25 + this.z * 0.6;
-      this.x += Math.cos(t * 0.00045 + this.phase) * 0.25 * speed;
-      this.y += Math.sin(t * 0.0006 + this.phase * 1.7) * 0.18 * speed;
+      const hasCursor = mouse.x > -9999;
 
-      const dx = mouse.x - this.x;
-      const dy = mouse.y - this.y;
-      const dist2 = dx * dx + dy * dy;
-      if (dist2 < 220 * 220 && dist2 > 1) {
-        const pull = (1 - Math.sqrt(dist2) / 220) * 0.02 * this.z;
-        this.x += dx * pull * dt * 0.06;
-        this.y += dy * pull * dt * 0.06;
+      if (this.isSelf && hasCursor) {
+        // your own firefly chases the pointer with easing
+        const dx = mouse.x - this.x;
+        const dy = mouse.y - this.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 0.5) {
+          const step = Math.min(dist, Math.max(1.2, dist * 0.09)) * (dt / 16.7);
+          this.x += (dx / dist) * step;
+          this.y += (dy / dist) * step;
+        }
+        this.x += Math.cos(t * 0.002 + this.phase) * 0.35;
+        this.y += Math.sin(t * 0.0026 + this.phase) * 0.35;
+      } else {
+        this.x += Math.cos(t * 0.00045 + this.phase) * 0.25 * speed;
+        this.y += Math.sin(t * 0.0006 + this.phase * 1.7) * 0.18 * speed;
+
+        const dx = mouse.x - this.x;
+        const dy = mouse.y - this.y;
+        const dist2 = dx * dx + dy * dy;
+        if (dist2 < 220 * 220 && dist2 > 1) {
+          const pull = (1 - Math.sqrt(dist2) / 220) * 0.02 * this.z;
+          this.x += dx * pull * dt * 0.06;
+          this.y += dy * pull * dt * 0.06;
+        }
       }
 
       const m = 60;
