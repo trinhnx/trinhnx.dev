@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>~/forest · POC</title>
+<link rel="stylesheet" href="./forest.css" />
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="hud">
+  <a class="brand" href="/">~/forest <span class="dim">poc</span></a>
+  <div class="online"><b id="count">0</b> fireflies online</div>
+</div>
+<div class="join-panel">
+  <form id="join-form" class="panel">
+    <div class="panel-title">join the forest</div>
+    <div class="field">
+      <span class="field-label">name</span>
+      <input id="name-input" maxlength="24" placeholder="your name" autocomplete="off" />
+      <span></span>
+    </div>
+    <div class="field">
+      <span class="field-label">status</span>
+      <input id="status-input" maxlength="25" placeholder="say something short" autocomplete="off" />
+      <span id="status-counter" class="field-meta">0/25</span>
+    </div>
+    <div class="field">
+      <span class="field-label">avatar</span>
+      <div id="avatar-list" class="avatar-list" role="listbox" aria-label="avatar"></div>
+      <span></span>
+    </div>
+    <button class="join-btn" type="submit">enter the forest <span aria-hidden="true">→</span></button>
+  </form>
+  <div id="self-line" class="hidden"></div>
+  <div class="hint">POC · mọi thứ lưu ở localStorage · đom đóm tắt sau 10 phút idle / khi rời đi</div>
+</div>
+<script src="./forest.js"></script>
+</body>
+</html>
