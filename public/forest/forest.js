@@ -227,6 +227,23 @@
       ctx.arc(this.x, this.y, Math.max(0.7, this.r * 0.45), 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
+
+      // everyone shows their little face, not just a dot
+      const avatarSize = Math.round(9 + this.z * 9);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = Math.min(1, this.alpha);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(
+        AVATAR_CANVAS[this.avatar % AVATAR_COUNT],
+        Math.round(this.x - avatarSize / 2),
+        Math.round(this.y - avatarSize / 2),
+        avatarSize,
+        avatarSize
+      );
+      ctx.imageSmoothingEnabled = true;
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'lighter';
+
       if (this.hovered || (this.isSelf && this.alpha > 0.6)) this.drawLabel();
     }
 
@@ -385,13 +402,14 @@
     fireflies = fireflies.filter((f) => !f.dead);
 
     if (now > nextNpcChange) {
-      nextNpcChange = now + 6000 + Math.random() * 9000;
+      nextNpcChange = now + 3000 + Math.random() * 5000;
+      const active = fireflies.filter((f) => !f.leaving).length;
       const npc = fireflies.find((f) => !f.isSelf && !f.leaving);
-      if (npc && fireflies.length > 3) {
+      if (npc && active > 8) {
         npc.leaving = true;
         updateCount();
       }
-      setTimeout(spawnNpc, 900);
+      if (active < 14) setTimeout(spawnNpc, 600);
     }
 
     if (self && now - lastActivity > SELF_LIMIT_MS) leaveSelf();
@@ -448,7 +466,7 @@
 
   // ---------- boot ----------
   resize();
-  for (let i = 0; i < 4; i++) spawnNpc();
+  for (let i = 0; i < 10; i++) spawnNpc();
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
