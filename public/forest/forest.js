@@ -159,6 +159,38 @@
   }
   const SPRITES = [makeGlow(255, 232, 150), makeGlow(200, 255, 150)];
 
+  // ---------- firefly anatomy ----------
+  // a = antennae, h = head, o = pronotum, w = wing covers, g = lantern
+  const FIREFLY_BODY = [
+    '..a.a..',
+    '.a...a.',
+    '..hhh..',
+    '..ooo..',
+    '.wwwww.',
+    '.wwwww.',
+    '..www..',
+    '..ggg..',
+    '...g...',
+  ];
+  const glowCache = new Map();
+
+  function lanternGlow(hue) {
+    const key = Math.round(hue / 10) * 10;
+    if (glowCache.has(key)) return glowCache.get(key);
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, `hsla(${key}, 90%, 70%, 0.9)`);
+    grad.addColorStop(0.3, `hsla(${key}, 90%, 60%, 0.35)`);
+    grad.addColorStop(1, `hsla(${key}, 90%, 50%, 0)`);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    glowCache.set(key, c);
+    return c;
+  }
+
   // ---------- fireflies ----------
   const NPCS = [
     ['lan', 'VN'], ['minh', 'VN'], ['sofia', 'BR'], ['kenji', 'JP'],
@@ -183,6 +215,7 @@
       this.phase = Math.random() * Math.PI * 2;
       this.blink = 0.5 + Math.random() * 1.2;
       this.sprite = Math.random() < 0.5 ? 0 : 1;
+      this.hue = 60 + ((avatar * 37) % 80);
       this.r = 1.6 + this.z * 2.2;
       this.leaving = false;
       this.dead = false;
@@ -244,23 +277,54 @@
       ctx.fill();
       ctx.globalAlpha = 1;
 
-      // everyone shows their little face, not just a dot
-      const avatarSize = Math.round(9 + this.z * 9);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = Math.min(1, this.alpha);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(
-        AVATAR_CANVAS[this.avatar % AVATAR_COUNT],
-        Math.round(this.x - avatarSize / 2),
-        Math.round(this.y - avatarSize / 2),
-        avatarSize,
-        avatarSize
-      );
-      ctx.imageSmoothingEnabled = true;
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'lighter';
+      // a little firefly body: head, wing covers and a glowing lantern
+      this.drawBody(t);
 
       if (this.hovered || (this.isSelf && this.alpha > 0.6)) this.drawLabel();
+    }
+
+    drawBody(t) {
+      const px = Math.max(1, Math.round((5 + this.z * 6) / 7));
+      const bw = 7 * px;
+      const bh = FIREFLY_BODY.length * px;
+      const ox = Math.round(this.x - bw / 2);
+      const oy = Math.round(this.y - bh / 2);
+
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = Math.min(1, this.alpha);
+
+      for (let y = 0; y < FIREFLY_BODY.length; y++) {
+        for (let x = 0; x < 7; x++) {
+          const cell = FIREFLY_BODY[y][x];
+          if (cell === '.') continue;
+          if (cell === 'g') {
+            const pulse = 0.65 + 0.35 * Math.sin(t * 0.004 * this.blink + this.phase);
+            ctx.fillStyle = `hsl(${this.hue}, 90%, ${Math.round(45 + 30 * pulse)}%)`;
+          } else if (cell === 'a') ctx.fillStyle = '#5b6b5a';
+          else if (cell === 'h') ctx.fillStyle = '#1d1710';
+          else if (cell === 'o') ctx.fillStyle = '#c0562f';
+          else ctx.fillStyle = '#14100c';
+          ctx.fillRect(ox + x * px, oy + y * px, px, px);
+        }
+      }
+
+      // wings flicker now and then
+      if (Math.sin(t * 0.003 + this.phase) > 0.55) {
+        ctx.globalAlpha = Math.min(1, this.alpha) * 0.45;
+        ctx.fillStyle = '#dcecff';
+        ctx.fillRect(ox - px, oy + 4 * px, px, px * 2);
+        ctx.fillRect(ox + bw, oy + 4 * px, px, px * 2);
+      }
+
+      // lantern light
+      const size = px * 16;
+      const gx = ox + 3.5 * px;
+      const gy = oy + 7.5 * px;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.min(1, this.alpha);
+      ctx.drawImage(lanternGlow(this.hue), gx - size / 2, gy - size / 2, size, size);
+
+      ctx.globalAlpha = 1;
     }
 
     drawLabel() {
