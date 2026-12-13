@@ -1,4 +1,8 @@
 import { monthStart, todayInUtc7, weekStart } from '../src/lib/pageviews.js';
+import { isLimited } from '../src/lib/limits.js';
+
+const MIN_KEY_LENGTH = 16;
+const AUTH_FAILURE_DELAY_MS = 400;
 
 const PAGE_HEADERS = {
   'Content-Type': 'text/html; charset=utf-8',
@@ -106,13 +110,22 @@ function renderPage({ today, total, todayViews, weekViews, monthViews, daily, to
 }
 
 export async function onRequestGet({ request, env }) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if (await isLimited(env, 'STATS_LIMITER', `stats:${ip}`)) {
+    return new Response('Too many requests', {
+      status: 429,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '60' },
+    });
+  }
+
   const key = env.STATS_KEY;
-  if (!key) {
+  if (!key || key.length < MIN_KEY_LENGTH) {
     return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
 
   const password = parseBasicPassword(request.headers.get('Authorization'));
   if (!(await safeEqual(password, key))) {
+    await new Promise((resolve) => setTimeout(resolve, AUTH_FAILURE_DELAY_MS));
     return new Response('Unauthorized', { status: 401, headers: AUTH_HEADERS });
   }
 

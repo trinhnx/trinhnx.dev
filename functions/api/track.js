@@ -1,7 +1,12 @@
 import { normalizePath, todayInUtc7 } from '../../src/lib/pageviews.js';
+import { isLimited } from '../../src/lib/limits.js';
 
-const UPSERT = `INSERT INTO pageviews (date, path, country, count) VALUES (?, ?, ?, 1)
-  ON CONFLICT(date, path, country) DO UPDATE SET count = count + 1`;
+const MAX_BODY_BYTES = 4096;
+const MAX_ROWS_PER_DAY = 2000;
+
+const INCREMENT = 'UPDATE pageviews SET count = count + 1 WHERE date = ? AND path = ? AND country = ?';
+const INSERT = 'INSERT OR IGNORE INTO pageviews (date, path, country, count) VALUES (?, ?, ?, 1)';
+const COUNT_DAY_ROWS = 'SELECT COUNT(*) AS rows FROM pageviews WHERE date = ?';
 const BUMP_TOTAL = 'UPDATE totals SET total = total + 1 WHERE id = 1';
 const TOTAL = 'SELECT total FROM totals WHERE id = 1';
 
@@ -17,9 +22,44 @@ function isExcluded(path) {
   return path === '/stats' || path === '/404' || path.startsWith('/404.');
 }
 
+// Reads the request body with a hard byte cap, so a huge body is never fully buffered.
+async function readBody(request) {
+  const declared = Number(request.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return null;
+  if (!request.body) return '';
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_BODY_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const merged = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
 /**
  * Record one pageview. Returns the normalized path that was counted,
- * or null when nothing was written.
+ * or null when nothing was written. New (date, path, country) rows are
+ * capped per day so an anonymous client cannot grow the table without
+ * bound; known rows always keep counting.
  */
 export async function trackPage({ db, country, path, date }) {
   const normalized = normalizePath(path);
@@ -27,11 +67,20 @@ export async function trackPage({ db, country, path, date }) {
   if (isExcluded(normalized)) return null;
 
   const safeCountry = /^[A-Z]{2}$/.test(country || '') ? country : 'XX';
-  await db.batch([
-    db.prepare(UPSERT).bind(date, normalized, safeCountry),
-    db.prepare(BUMP_TOTAL),
-  ]);
-  return normalized;
+
+  const update = await db.prepare(INCREMENT).bind(date, normalized, safeCountry).run();
+  let counted = (update?.meta?.changes ?? 0) > 0;
+
+  if (!counted) {
+    const row = await db.prepare(COUNT_DAY_ROWS).bind(date).first();
+    if ((row?.rows ?? 0) < MAX_ROWS_PER_DAY) {
+      await db.prepare(INSERT).bind(date, normalized, safeCountry).run();
+      counted = true;
+    }
+  }
+
+  if (counted) await db.prepare(BUMP_TOTAL).run();
+  return counted ? normalized : null;
 }
 
 async function totalViews(db) {
@@ -52,13 +101,21 @@ export async function onRequestPost(context) {
     return new Response(JSON.stringify({}), { status: 403, headers: h });
   }
 
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if (await isLimited(env, 'TRACK_LIMITER', `track:${ip}`)) {
+    return new Response(JSON.stringify({}), { status: 200, headers: h });
+  }
+
   try {
     let path = null;
-    try {
-      const body = await request.json();
-      if (body && typeof body.path === 'string') path = body.path;
-    } catch {
-      // no/invalid JSON body: nothing to count
+    const body = await readBody(request);
+    if (body) {
+      try {
+        const parsed = JSON.parse(body);
+        if (parsed && typeof parsed.path === 'string') path = parsed.path;
+      } catch {
+        // invalid JSON: nothing to count
+      }
     }
 
     if (path !== null) {

@@ -100,3 +100,15 @@ npx wrangler pages deploy dist --project-name trinhnx-dev
 ```
 
 Pages Functions in `functions/` are bundled automatically from `dist` deploys. Open `https://trinhnx.dev/stats` and enter any username plus `STATS_KEY` as the password.
+
+### Abuse limits
+
+The Functions enforce their own bounds: the tracking body is capped at 4 KB, new `pageviews` rows are capped at 2,000 per day (known rows always keep counting), and `/stats` refuses `STATS_KEY` values shorter than 16 characters with a 404.
+
+A hard per-client rate limit is not enforceable in code on the Pages free tier (`ratelimits` bindings are not supported by Pages), so add it at the edge:
+
+1. Cloudflare dashboard -> `trinhnx.dev` zone -> **Security -> WAF -> Rate limiting rules**.
+2. Rule 1: path equals `/api/track`, 60 requests per minute per IP, action *Block*.
+3. Rule 2: path equals `/stats`, 10 requests per minute per IP, action *Block*.
+
+The Functions also honour `TRACK_LIMITER` / `STATS_LIMITER` bindings when a deployment provides them (they degrade to no limit otherwise).

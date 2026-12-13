@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { escapeHtml, parseBasicPassword, onRequestGet } from '../functions/stats.js';
 
+const KEY = 'k'.repeat(32);
+
 test('parseBasicPassword extracts the password after the first colon', () => {
   assert.equal(parseBasicPassword('Basic ' + btoa('admin:s3cret')), 's3cret');
   assert.equal(parseBasicPassword('Basic ' + btoa('admin:p:q')), 'p:q');
@@ -42,7 +44,7 @@ function request(headers = {}) {
 }
 
 test('stats returns 401 with a challenge when credentials are missing', async () => {
-  const res = await onRequestGet({ request: request(), env: { DB: fakeDb(), STATS_KEY: 'k' } });
+  const res = await onRequestGet({ request: request(), env: { DB: fakeDb(), STATS_KEY: KEY } });
   assert.equal(res.status, 401);
   assert.match(res.headers.get('WWW-Authenticate'), /^Basic /);
 });
@@ -50,17 +52,37 @@ test('stats returns 401 with a challenge when credentials are missing', async ()
 test('stats returns 401 for a wrong password', async () => {
   const res = await onRequestGet({
     request: request({ Authorization: 'Basic ' + btoa('admin:wrong') }),
-    env: { DB: fakeDb(), STATS_KEY: 'k' },
+    env: { DB: fakeDb(), STATS_KEY: KEY },
   });
   assert.equal(res.status, 401);
 });
 
 test('stats fails closed with 404 when STATS_KEY is not configured', async () => {
   const res = await onRequestGet({
-    request: request({ Authorization: 'Basic ' + btoa('admin:k') }),
+    request: request({ Authorization: 'Basic ' + btoa('admin:' + KEY) }),
     env: { DB: fakeDb() },
   });
   assert.equal(res.status, 404);
+});
+
+test('stats fails closed with 404 when STATS_KEY is too short to be safe', async () => {
+  const res = await onRequestGet({
+    request: request({ Authorization: 'Basic ' + btoa('admin:short') }),
+    env: { DB: fakeDb(), STATS_KEY: 'short' },
+  });
+  assert.equal(res.status, 404);
+});
+
+test('stats returns 429 when the rate limiter denies the request', async () => {
+  const res = await onRequestGet({
+    request: request({ Authorization: 'Basic ' + btoa('admin:' + KEY) }),
+    env: {
+      DB: fakeDb(),
+      STATS_KEY: KEY,
+      STATS_LIMITER: { limit: async () => ({ success: false }) },
+    },
+  });
+  assert.equal(res.status, 429);
 });
 
 test('stats renders escaped data for the right password', async () => {
@@ -80,8 +102,8 @@ test('stats renders escaped data for the right password', async () => {
     },
   };
   const res = await onRequestGet({
-    request: request({ Authorization: 'Basic ' + btoa('admin:k') }),
-    env: { DB: db, STATS_KEY: 'k' },
+    request: request({ Authorization: 'Basic ' + btoa('admin:' + KEY) }),
+    env: { DB: db, STATS_KEY: KEY },
   });
   assert.equal(res.status, 200);
   const html = await res.text();
