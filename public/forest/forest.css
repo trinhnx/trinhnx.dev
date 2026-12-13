@@ -28,6 +28,7 @@ body {
   height: 100%;
   display: block;
   cursor: crosshair;
+  touch-action: none;
 }
 
 .hud {
@@ -59,11 +60,18 @@ body {
 .join-panel {
   position: fixed;
   left: 50%;
-  bottom: 18px;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   width: min(92vw, 460px);
   display: grid;
   gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .hint { display: none; }
+  .panel { padding: 12px; }
+  .field { grid-template-columns: 50px minmax(0, 1fr) 40px; gap: 8px; }
+  .avatar-btn { width: 28px; height: 28px; }
 }
 
 .panel {

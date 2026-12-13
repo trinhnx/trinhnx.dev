@@ -15,6 +15,7 @@
   let H = 0;
   let DPR = 1;
   const mouse = { x: -9999, y: -9999 };
+  const tilt = { x: 0, y: 0 };
   let lastActivity = performance.now();
 
   const SELF_LIMIT_MS = 10 * 60 * 1000;
@@ -221,6 +222,7 @@
       this.dead = false;
       this.alpha = 0;
       this.hovered = false;
+      this.pinned = false;
     }
 
     update(dt, t) {
@@ -280,7 +282,7 @@
       // a little firefly body: head, wing covers and a glowing lantern
       this.drawBody(t);
 
-      if (this.hovered || (this.isSelf && this.alpha > 0.6)) this.drawLabel();
+      if (this.hovered || this.pinned || (this.isSelf && this.alpha > 0.6)) this.drawLabel();
     }
 
     drawBody(t) {
@@ -407,6 +409,7 @@
     });
     lastActivity = performance.now();
     updateCount();
+    if (navigator.vibrate) navigator.vibrate(12);
   }
 
   function leaveSelf() {
@@ -424,9 +427,9 @@
 
   // ---------- resize ----------
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth;
     H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, W < 768 ? 1.5 : 2);
     canvas.width = Math.floor(W * DPR);
     canvas.height = Math.floor(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -436,8 +439,11 @@
   // ---------- frame ----------
   let prev = performance.now();
   let nextNpcChange = performance.now() + 6000;
+  let rafId = 0;
+  let running = true;
 
   function frame(now) {
+    if (!running) return;
     const dt = Math.min(50, now - prev);
     prev = now;
 
@@ -455,8 +461,8 @@
     ctx.fillStyle = moon;
     ctx.fillRect(0, 0, W, H);
 
-    const px = (mouse.x / W - 0.5) * 2;
-    const py = (mouse.y / H - 0.5) * 2;
+    const px = Math.max(-1, Math.min(1, (mouse.x / W - 0.5) * 2)) + tilt.x * 0.6;
+    const py = Math.max(-1, Math.min(1, (mouse.y / H - 0.5) * 2)) + tilt.y * 0.6;
     layerCanvases.forEach((layer, i) => {
       ctx.drawImage(layer, -px * LAYERS[i].parallax, -py * LAYERS[i].parallax * 0.6);
     });
@@ -494,14 +500,36 @@
 
     if (self && now - lastActivity > SELF_LIMIT_MS) leaveSelf();
 
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
 
+  function start() {
+    if (running) return;
+    running = true;
+    prev = performance.now();
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function stop() {
+    running = false;
+    cancelAnimationFrame(rafId);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+    else start();
+  });
+
   // ---------- input ----------
-  window.addEventListener('pointermove', (e) => {
+  function setPointer(e) {
     mouse.x = e.clientX;
-    mouse.y = e.clientY;
+    mouse.y = e.pointerType === 'touch' ? e.clientY - 56 : e.clientY;
     lastActivity = performance.now();
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    setPointer(e);
+    if (e.pointerType === 'touch') return;
     let hovered = null;
     let best = 26 * 26;
     for (const f of fireflies) {
@@ -515,6 +543,44 @@
     }
     for (const f of fireflies) f.hovered = f === hovered;
   });
+
+  window.addEventListener('pointerdown', (e) => {
+    setPointer(e);
+    enableTilt();
+
+    let picked = null;
+    let best = 44 * 44;
+    for (const f of fireflies) {
+      const dx = f.x - e.clientX;
+      const dy = f.y - e.clientY;
+      const d = dx * dx + dy * dy;
+      if (d < best) {
+        best = d;
+        picked = f;
+      }
+    }
+    for (const f of fireflies) f.pinned = f === picked ? !f.pinned : false;
+    if (picked && navigator.vibrate) navigator.vibrate(8);
+  });
+
+  function handleOrientation(e) {
+    tilt.x = Math.max(-1, Math.min(1, (e.gamma || 0) / 45));
+    tilt.y = Math.max(-1, Math.min(1, ((e.beta || 0) - 45) / 45));
+  }
+
+  let tiltAsked = false;
+  async function enableTilt() {
+    if (tiltAsked) return;
+    tiltAsked = true;
+    if (typeof DeviceOrientationEvent === 'undefined') return;
+    try {
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const answer = await DeviceOrientationEvent.requestPermission();
+        if (answer !== 'granted') return;
+      }
+      window.addEventListener('deviceorientation', handleOrientation);
+    } catch {}
+  }
 
   window.addEventListener('keydown', () => {
     lastActivity = performance.now();
@@ -546,12 +612,16 @@
 
   // ---------- boot ----------
   resize();
-  for (let i = 0; i < 10; i++) spawnNpc();
+  const initialNpcs = window.innerWidth < 768 ? 7 : 10;
+  for (let i = 0; i < initialNpcs; i++) spawnNpc();
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (saved && saved.name) join(saved.name, saved.avatar || 0, saved.status || '');
   } catch {}
 
-  requestAnimationFrame(frame);
+  requestAnimationFrame((now) => {
+    prev = now;
+    rafId = requestAnimationFrame(frame);
+  });
 })();
