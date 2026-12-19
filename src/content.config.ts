@@ -13,6 +13,7 @@ const apps = defineCollection({
     repoUrl: z.string().url().optional(),
     storeUrl: z.string().url().optional(),
     packageUrl: z.string().url().optional(),
+    liveUrl: z.string().url().optional(),
     hasLegalPages: z.boolean().default(false),
     icon: z.string().optional(),
   }),

@@ -9,6 +9,7 @@ interface Props {
   repoUrl?: string;
   packageUrl?: string;
   storeUrl?: string;
+  liveUrl?: string;
   hasLegalPages?: boolean;
 }
 
@@ -22,6 +23,7 @@ const {
   repoUrl,
   packageUrl,
   storeUrl,
+  liveUrl,
   hasLegalPages = false,
 } = Astro.props;
 ---
@@ -49,6 +51,9 @@ const {
     )}
     {storeUrl && (
       <a href={storeUrl} target="_blank" rel="noopener noreferrer">Store</a>
+    )}
+    {liveUrl && (
+      <a href={liveUrl} target="_blank" rel="noopener noreferrer">Open app</a>
     )}
     {hasLegalPages && (
       <>
